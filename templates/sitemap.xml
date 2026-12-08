@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>{{ base_url }}</loc><lastmod>{{ updated }}</lastmod></url>
+{% if glossary %}
+  <url><loc>{{ base_url }}slovar/</loc><lastmod>{{ updated }}</lastmod></url>
+{% endif %}
+{% for issue in issues %}
+  <url><loc>{{ base_url }}{{ issue.issue_date }}/</loc><lastmod>{{ issue.issue_date }}</lastmod></url>
+{% endfor %}
+</urlset>

@@ -486,3 +486,61 @@ def test_yen_amounts_get_dollars_on_the_page_and_in_the_feed(tmp_path):
     assert "4 784 848 иен (≈ $" in html
     assert "4 784 848 иен (≈ $" in feed
     assert "≈" not in donated["lead"], "данные выпуска не меняются"
+
+
+# --- Поисковики: заголовок, описание, разметка, карта сайта ------------------
+
+
+def test_plain_text_drops_kanji_romaji_and_glosses():
+    """В выдаче «Хошорю (豊昇龍, romaji: Hoshoryu)» обрезка съедает смысл."""
+    from sumo_digest.render import plain
+
+    text = ("Ёкодзуна Хошорю (豊昇龍, romaji: Hoshoryu — требует проверки) "
+            "провёл тачиай [начальный сход] уверенно.")
+    assert plain(text) == "Ёкодзуна Хошорю провёл тачиай уверенно."
+    assert plain("слово " * 50, 40).endswith("…")
+    assert len(plain("слово " * 50, 40)) <= 40
+
+
+def test_issue_title_names_the_main_story_not_only_the_date(site):
+    """«Сумо-дайджест — 10 сентября 2026» никто не ищет."""
+    page = (site / "2026-09-10" / "index.html").read_text(encoding="utf-8")
+    assert "<title>Хошорю пропустит Аки Басё — Сумо-дайджест, 10 сентября 2026</title>" in page
+    assert '<meta name="description" content="Главное за период — травмы лидеров.">' in page
+    assert '<link rel="canonical" href="https://example.test/2026-09-10/">' in page
+
+
+def test_issue_page_carries_valid_news_article_markup(site):
+    import re
+
+    page = (site / "2026-09-10" / "index.html").read_text(encoding="utf-8")
+    raw = re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
+    data = json.loads(raw.group(1))
+    assert data["@type"] == "NewsArticle"
+    assert data["headline"] == "Хошорю пропустит Аки Басё"
+    assert data["datePublished"] == "2026-09-10T00:00:00Z"
+    assert data["url"] == "https://example.test/2026-09-10/"
+
+
+def test_issue_pages_link_to_their_neighbours(site):
+    middle = (site / "2026-09-07" / "index.html").read_text(encoding="utf-8")
+    assert 'href="../2026-09-03/" rel="prev"' in middle
+    assert 'href="../2026-09-10/" rel="next"' in middle
+    newest = (site / "2026-09-10" / "index.html").read_text(encoding="utf-8")
+    assert 'rel="next"' not in newest
+
+
+def test_sitemap_lists_every_issue_and_robots_points_at_it(site):
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    root = ET.parse(site / "sitemap.xml").getroot()
+    locs = [loc.text for loc in root.findall("s:url/s:loc", ns)]
+    assert locs[0] == "https://example.test/"
+    for issue_date in ("2026-09-10", "2026-09-07", "2026-09-03"):
+        assert f"https://example.test/{issue_date}/" in locs
+    robots = (site / "robots.txt").read_text(encoding="utf-8")
+    assert "Sitemap: https://example.test/sitemap.xml" in robots
+
+
+def test_index_links_carry_the_main_story(site):
+    index = (site / "index.html").read_text(encoding="utf-8")
+    assert '<a href="2026-09-10/">10 сентября 2026: Хошорю пропустит Аки Басё</a>' in index

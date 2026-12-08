@@ -168,6 +168,69 @@ def prose(text: str, glossary_of_page: dict[str, tuple[str, str]],
     return Markup(GLOSS.sub(collect, marked))
 
 
+# Для <title>, описания и разметки поисковиков нужен голый текст: без скобок
+# с иероглифами и пометок «romaji: …», без пояснений терминов в квадратных
+# скобках. В выдаче поисковика они превращаются в «Хошорю (豊昇龍, romaji: …»,
+# и обрезка съедает смысл.
+BRACKETED_GLOSS = re.compile(r"[  ]?\[[^\[\]]{2,80}\]")
+APPARATUS_PLAIN = re.compile(rf"[  ]?\([^()]*(?:[{CJK}]|romaji:)[^()]*\)")
+
+SITE_NAME = "Сумо-дайджест"
+
+
+def plain(text: str, limit: int | None = None) -> str:
+    """Текст выпуска → строка для title/description, при надобности обрезанная по слову."""
+    text = APPARATUS_PLAIN.sub("", text or "")
+    text = BRACKETED_GLOSS.sub("", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if limit and len(text) > limit:
+        cut = text[:limit - 1].rsplit(" ", 1)[0].rstrip(" ,.;:—–-")
+        text = cut + "…"
+    return text
+
+
+def headline(issue: dict) -> str:
+    """Главный заголовок выпуска — подзаголовок первого блока.
+
+    Блоки к этому моменту уже упорядочены кодом (validate.sort_blocks), так что
+    первый — самый значимый. «Сумо-дайджест — 8 декабря 2026» в выдаче не
+    говорит ни о чём и никем не ищется; «Хошорю пропустит Аки Басё» — ищется.
+    """
+    blocks = issue.get("blocks") or []
+    if blocks and blocks[0].get("subtitle"):
+        return plain(blocks[0]["subtitle"])
+    return f"{SITE_NAME} — {day(issue['issue_date'])}"
+
+
+def seo_view(issue: dict, base_url: str) -> dict:
+    """Всё, что нужно <head> страницы выпуска: заголовок, описание, адрес, JSON-LD."""
+    url = f"{base_url}{issue['issue_date']}/"
+    top = headline(issue)
+    description = plain(issue.get("lead", ""), 160)
+    published = stamp(issue["issue_date"])
+    return {
+        "title": f"{top} — {SITE_NAME}, {day(issue['issue_date'])}",
+        "description": description,
+        "url": url,
+        "published": published,
+        "jsonld": {
+            "@context": "https://schema.org",
+            "@type": "NewsArticle",
+            "headline": plain(top, 110),
+            "description": description,
+            "datePublished": published,
+            "dateModified": published,
+            "inLanguage": "ru",
+            "url": url,
+            "mainEntityOfPage": url,
+            "isAccessibleForFree": True,
+            "articleSection": "Сумо",
+            "author": {"@type": "Organization", "name": SITE_NAME, "url": base_url},
+            "publisher": {"@type": "Organization", "name": SITE_NAME, "url": base_url},
+        },
+    }
+
+
 def page_view(issue: dict) -> dict:
     """Копия выпуска с подготовленным текстом. Оригинал нужен индексу и фиду."""
     glossary: dict[str, tuple[str, str]] = {}
@@ -247,7 +310,11 @@ def render_site(issues: list[dict], out_dir: Path = SITE,
     out_dir.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
 
-    for issue in issues:
+    # issues отсортированы от новых к старым: соседи по списку — это
+    # следующий (более новый) и предыдущий выпуски.
+    for position, issue in enumerate(issues):
+        newer = issues[position - 1]["issue_date"] if position > 0 else None
+        older = issues[position + 1]["issue_date"] if position + 1 < len(issues) else None
         page_dir = out_dir / issue["issue_date"]
         page_dir.mkdir(parents=True, exist_ok=True)
         unavailable = [source["name"] for source in issue.get("sources_reviewed", [])
@@ -255,15 +322,19 @@ def render_site(issues: list[dict], out_dir: Path = SITE,
         view = page_view(issue)
         page = page_dir / "index.html"
         page.write_text(env.get_template("issue.html").render(
-            issue=view, unavailable=unavailable, unverified=has_unverified(view)),
+            issue=view, unavailable=unavailable, unverified=has_unverified(view),
+            seo=seo_view(issue, base_url), newer=newer, older=older,
+            base_url=base_url, site_name=SITE_NAME),
             encoding="utf-8")
         written.append(page)
 
     updated = issues[0]["issue_date"] if issues else date.today().isoformat()
 
     index = out_dir / "index.html"
-    index.write_text(env.get_template("index.html").render(issues=issues, updated=updated),
-                     encoding="utf-8")
+    index.write_text(env.get_template("index.html").render(
+        issues=issues, updated=updated, base_url=base_url, site_name=SITE_NAME,
+        headlines={issue["issue_date"]: headline(issue) for issue in issues}),
+        encoding="utf-8")
     written.append(index)
 
     feed = out_dir / "feed.xml"
@@ -278,9 +349,24 @@ def render_site(issues: list[dict], out_dir: Path = SITE,
         page_dir = out_dir / "slovar"
         page_dir.mkdir(parents=True, exist_ok=True)
         page = page_dir / "index.html"
-        page.write_text(env.get_template("glossary.html").render(terms=terms),
-                        encoding="utf-8")
+        page.write_text(env.get_template("glossary.html").render(
+            terms=terms, base_url=base_url, site_name=SITE_NAME,
+            terms_ld=[{"@type": "DefinedTerm", "name": term, "description": definition}
+                      for term, definition in terms]), encoding="utf-8")
         written.append(page)
+
+    # Карта сайта и robots.txt: без них поисковик находит выпуски только
+    # переходами с главной, а о новых узнаёт, когда сам решит зайти.
+    sitemap = out_dir / "sitemap.xml"
+    sitemap.write_text(env.get_template("sitemap.xml").render(
+        issues=issues, updated=updated, base_url=base_url,
+        glossary=bool(terms)), encoding="utf-8")
+    written.append(sitemap)
+
+    robots = out_dir / "robots.txt"
+    robots.write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base_url}sitemap.xml\n",
+                      encoding="utf-8")
+    written.append(robots)
 
     style = out_dir / "style.css"
     shutil.copyfile(TEMPLATES / "style.css", style)

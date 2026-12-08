@@ -108,3 +108,5 @@ footer {
   color: var(--muted);
   font-size: .82rem;
 }
+
+.pager { margin-bottom: .5rem; }

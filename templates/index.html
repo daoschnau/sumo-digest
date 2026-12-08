@@ -2,11 +2,20 @@
 <html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Сумо-дайджесты</title>
+<title>Сумо-дайджест — новости профессионального сумо на русском языке</title>
+<meta name="description" content="Новости сумо на русском дважды в неделю: турниры и бандзуке, ёкодзуны и озеки, травмы, дебюты и отставки — по японской и англоязычной прессе, со ссылками на первоисточники.">
+<link rel="canonical" href="{{ base_url }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ site_name }}">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Сумо-дайджест — новости профессионального сумо на русском языке">
+<meta property="og:description" content="Новости сумо на русском дважды в неделю: турниры и бандзуке, ёкодзуны и озеки, травмы, дебюты и отставки.">
+<meta property="og:url" content="{{ base_url }}">
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebSite", "name": site_name, "url": base_url, "inLanguage": "ru", "description": "Новости профессионального сумо на русском языке"} | tojson }}</script>
 <link rel="stylesheet" href="style.css">
 <link rel="alternate" type="application/atom+xml" title="Сумо-дайджест" href="feed.xml">
 <main>
-  <h1>Сумо-дайджесты</h1>
+  <h1>Сумо-дайджест: новости сумо на русском</h1>
   <p class="meta">
     Новости профессионального сумо на русском языке: бандзуке и турниры, форма
     и травмы лидеров, кадровые новости всех дивизионов.
@@ -17,7 +26,7 @@
   <ul class="issues">
     {% for issue in issues %}
     <li>
-      <a href="{{ issue.issue_date }}/">Сумо-дайджест — {{ issue.issue_date | day }}</a>
+      <a href="{{ issue.issue_date }}/">{{ issue.issue_date | day }}: {{ headlines[issue.issue_date] }}</a>
       <span class="when">{{ issue.blocks | length }} блоков · {{ issue.lead | truncate(110) }}</span>
     </li>
     {% endfor %}
