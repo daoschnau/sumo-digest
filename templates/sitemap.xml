@@ -4,6 +4,12 @@
 {% if glossary %}
   <url><loc>{{ base_url }}slovar/</loc><lastmod>{{ updated }}</lastmod></url>
 {% endif %}
+{% if wrestlers %}
+  <url><loc>{{ base_url }}borcy/</loc><lastmod>{{ updated }}</lastmod></url>
+{% endif %}
+{% for rikishi in wrestlers %}
+  <url><loc>{{ base_url }}borcy/{{ rikishi.slug }}/</loc><lastmod>{{ rikishi.mentions[0].issue_date }}</lastmod></url>
+{% endfor %}
 {% for issue in issues %}
   <url><loc>{{ base_url }}{{ issue.issue_date }}/</loc><lastmod>{{ issue.issue_date }}</lastmod></url>
 {% endfor %}

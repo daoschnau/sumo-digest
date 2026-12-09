@@ -550,3 +550,31 @@ def test_static_files_land_in_the_site_root(site):
     """Файл подтверждения Search Console переживает пересборку сайта."""
     proof = site / "google362fa8c60634ccff.html"
     assert proof.read_text(encoding="utf-8").startswith("google-site-verification:")
+
+
+def test_wrestler_pages_are_built_linked_and_in_the_sitemap(tmp_path, monkeypatch):
+    from sumo_digest import names as names_module
+
+    hoshoryu = Name(kanji="豊昇龍", ru="Хошорю", verified=True)
+    monkeypatch.setattr(names_module, "names", lambda: (hoshoryu,))
+    monkeypatch.setattr("sumo_digest.rikishi.names", lambda: (hoshoryu,))
+    render_site([issue("2026-09-10", "Главное."), issue("2026-09-07", "Ещё.")],
+                tmp_path, base_url="https://example.test/")
+
+    page = (tmp_path / "borcy" / "hoshoryu" / "index.html").read_text(encoding="utf-8")
+    assert "<title>Хошорю (豊昇龍) — новости сумоиста | Сумо-дайджест</title>" in page
+    assert "2 упоминания" in page
+    assert 'href="../../2026-09-10/#b1"' in page
+    issue_page = (tmp_path / "2026-09-10" / "index.html").read_text(encoding="utf-8")
+    assert 'id="b1"' in issue_page
+    assert '<a href="../borcy/hoshoryu/">Хошорю</a>' in issue_page
+    sitemap = (tmp_path / "sitemap.xml").read_text(encoding="utf-8")
+    assert "https://example.test/borcy/hoshoryu/" in sitemap
+
+
+def test_mentions_plural():
+    from sumo_digest.render import mentions
+
+    assert [mentions(n) for n in (1, 3, 5, 11, 21, 22, 112)] == [
+        "1 упоминание", "3 упоминания", "5 упоминаний", "11 упоминаний",
+        "21 упоминание", "22 упоминания", "112 упоминаний"]

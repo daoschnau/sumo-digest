@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% set first = rikishi.mentions[-1].issue_date %}
+{% set last = rikishi.mentions[0].issue_date %}
+{% set description = rikishi.name.ru ~ " (" ~ rikishi.name.kanji ~ ") — все новости о борце в Сумо-дайджесте: " ~ (rikishi.mentions | length | mentions) ~ ", последнее — " ~ (last | day) ~ ". Турниры, результаты, травмы, со ссылками на японскую прессу." %}
+<title>{{ rikishi.name.ru }} ({{ rikishi.name.kanji }}) — новости сумоиста | {{ site_name }}</title>
+<meta name="description" content="{{ description }}">
+<link rel="canonical" href="{{ url }}">
+<meta property="og:type" content="profile">
+<meta property="og:site_name" content="{{ site_name }}">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="{{ rikishi.name.ru }} — новости сумоиста">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ url }}">
+{% set person = {"@type": "Person", "name": rikishi.name.ru, "alternateName": [rikishi.name.kanji] + ([rikishi.name.romaji] if rikishi.name.romaji else []), "jobTitle": "Сумоист"} %}
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "ProfilePage", "url": url, "inLanguage": "ru", "dateModified": last, "mainEntity": person} | tojson }}</script>
+<link rel="stylesheet" href="../../style.css">
+<link rel="alternate" type="application/atom+xml" title="Сумо-дайджест" href="../../feed.xml">
+<main>
+  <h1>{{ rikishi.name.ru }} <span class="aside">({{ rikishi.name.kanji }})</span></h1>
+  <p class="period">
+    Новости о борце из выпусков Сумо-дайджеста —
+    {{ rikishi.mentions | length | mentions }}{% if first != last %}
+    с {{ first | day }} по {{ last | day }}{% endif %}, новые сверху.
+  </p>
+
+  <ul class="issues">
+    {% for mention in rikishi.mentions %}
+    <li>
+      <a href="../../{{ mention.issue_date }}/#{{ mention.anchor }}">{{ mention.subtitle | plain }}</a>
+      <span class="when">{{ mention.date | day }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</main>
+<footer>
+  <a href="../">Все борцы</a> · <a href="../../">Все выпуски</a> ·
+  <a href="../../slovar/">Словарь</a> · <a href="../../feed.xml">Atom</a><br>
+  Выпуски готовит ИИ без ручной редактуры — важные факты сверяйте с первоисточником.
+</footer>

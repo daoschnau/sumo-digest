@@ -110,3 +110,11 @@ footer {
 }
 
 .pager { margin-bottom: .5rem; }
+
+.wrestlers {
+  margin: 2.5rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .88rem;
+}

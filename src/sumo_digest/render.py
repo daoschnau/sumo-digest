@@ -25,6 +25,8 @@ from .basho import day_label, load_calendar
 from .glossary import glossary
 from .money import rate_on, with_dollars
 from .names import by_romaji
+from .rikishi import collect as collect_rikishi
+from .rikishi import in_issue
 from .translit import lint_digest
 from .validate import sort_blocks
 
@@ -50,6 +52,17 @@ def tournament_day(when: str | None, calendar_path: Path | None = None) -> str |
     if not when or not calendar_path.exists():
         return None
     return day_label(load_calendar(calendar_path), when)
+
+
+def mentions(count: int) -> str:
+    """3 → «3 упоминания», 11 → «11 упоминаний»: русское множественное число."""
+    if count % 10 == 1 and count % 100 != 11:
+        word = "упоминание"
+    elif count % 10 in (2, 3, 4) and count % 100 not in (12, 13, 14):
+        word = "упоминания"
+    else:
+        word = "упоминаний"
+    return f"{count} {word}"
 
 
 def stamp(value: str) -> str:
@@ -291,6 +304,8 @@ def environment() -> Environment:
     env.filters["day"] = day
     env.filters["stamp"] = stamp
     env.filters["content"] = content
+    env.filters["plain"] = plain
+    env.filters["mentions"] = mentions
     return env
 
 
@@ -310,6 +325,8 @@ def render_site(issues: list[dict], out_dir: Path = SITE,
     out_dir.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
 
+    wrestlers = collect_rikishi(issues)
+
     # issues отсортированы от новых к старым: соседи по списку — это
     # следующий (более новый) и предыдущий выпуски.
     for position, issue in enumerate(issues):
@@ -324,6 +341,7 @@ def render_site(issues: list[dict], out_dir: Path = SITE,
         page.write_text(env.get_template("issue.html").render(
             issue=view, unavailable=unavailable, unverified=has_unverified(view),
             seo=seo_view(issue, base_url), newer=newer, older=older,
+            wrestlers=in_issue(issue, wrestlers),
             base_url=base_url, site_name=SITE_NAME),
             encoding="utf-8")
         written.append(page)
@@ -333,6 +351,7 @@ def render_site(issues: list[dict], out_dir: Path = SITE,
     index = out_dir / "index.html"
     index.write_text(env.get_template("index.html").render(
         issues=issues, updated=updated, base_url=base_url, site_name=SITE_NAME,
+        has_wrestlers=bool(wrestlers),
         headlines={issue["issue_date"]: headline(issue) for issue in issues}),
         encoding="utf-8")
     written.append(index)
@@ -355,12 +374,30 @@ def render_site(issues: list[dict], out_dir: Path = SITE,
                       for term, definition in terms]), encoding="utf-8")
         written.append(page)
 
+    # Страницы борцов и их общий список: см. rikishi.py.
+    if wrestlers:
+        borcy = out_dir / "borcy"
+        borcy.mkdir(parents=True, exist_ok=True)
+        page = borcy / "index.html"
+        page.write_text(env.get_template("rikishi_index.html").render(
+            wrestlers=wrestlers, base_url=base_url, site_name=SITE_NAME),
+            encoding="utf-8")
+        written.append(page)
+        for rikishi in wrestlers:
+            page_dir = borcy / rikishi.slug
+            page_dir.mkdir(parents=True, exist_ok=True)
+            page = page_dir / "index.html"
+            page.write_text(env.get_template("rikishi.html").render(
+                rikishi=rikishi, base_url=base_url, site_name=SITE_NAME,
+                url=f"{base_url}borcy/{rikishi.slug}/"), encoding="utf-8")
+            written.append(page)
+
     # Карта сайта и robots.txt: без них поисковик находит выпуски только
     # переходами с главной, а о новых узнаёт, когда сам решит зайти.
     sitemap = out_dir / "sitemap.xml"
     sitemap.write_text(env.get_template("sitemap.xml").render(
         issues=issues, updated=updated, base_url=base_url,
-        glossary=bool(terms)), encoding="utf-8")
+        glossary=bool(terms), wrestlers=wrestlers), encoding="utf-8")
     written.append(sitemap)
 
     robots = out_dir / "robots.txt"

@@ -34,7 +34,7 @@
   <p class="lead">{{ issue.lead }}</p>
 
   {% for block in issue.blocks %}
-  <section class="block">
+  <section class="block" id="b{{ loop.index }}">
     <h2>{{ block.subtitle }}</h2>
     {# Дату блока печатаем, только когда она не совпадает с датой выпуска:
        иначе под каждым заголовком стоит одно и то же число. Исключение —
@@ -74,6 +74,17 @@
   </section>
   {% endif %}
 
+  {# Ссылки на страницы борцов: по ним поисковик и читатель уходят из выпуска,
+     который устареет через неделю, на страницу, которая будет расти. #}
+  {% if wrestlers %}
+  <p class="wrestlers">Борцы в выпуске:
+    {% for rikishi in wrestlers -%}
+    <a href="../borcy/{{ rikishi.slug }}/">{{ rikishi.name.ru }}</a>
+    {%- if not loop.last %}, {% endif %}
+    {%- endfor %}
+  </p>
+  {% endif %}
+
   {% if issue.missed %}<p class="missed">Мимо кассы: {{ issue.missed }}</p>{% endif %}
 </main>
 <footer>
@@ -85,6 +96,7 @@
   </nav>
   {% endif %}
   <a href="../">Все выпуски</a> · <a href="../slovar/">Словарь</a> ·
+  <a href="../borcy/">Борцы</a> ·
   <a href="../feed.xml">Atom</a><br>
   {% if unverified %}
   Знак <sup class="unverified">?</sup> после имени — транслитерация не сверена
