@@ -65,3 +65,25 @@ def test_mentions_newest_first_and_issue_links_alphabetical():
     assert found["Котодзакура"].mentions[0]["anchor"] == "b1"
     listed = [r.name.ru for r in in_issue(ISSUES[0], list(found.values()))]
     assert listed == ["Котодзакура", "Оносато"]
+
+
+def test_polivanov_spelling_matches_russian_wikipedia():
+    """Борца ищут так, как пишет Википедия, а не так, как пишет спецификация."""
+    from sumo_digest.rikishi import polivanov
+
+    assert polivanov("Хошорю") == "Хосёрю"
+    assert polivanov("Аонишики") == "Аонисики"
+    assert polivanov("Фуджинокава") == "Фудзинокава"
+    assert polivanov("Чураноуми") == "Тюраноуми"
+    assert polivanov("Дайейшо") == "Дайэйсё"
+    assert polivanov("Вакатакакаге") == "Вакатакакагэ"
+    assert polivanov("Ёшинофуджи") == "Ёсинофудзи"
+    assert polivanov("Оносато") == "Оносато"
+
+
+def test_polivanov_variant_is_attached_only_when_it_differs():
+    found = {r.name.ru: r for r in collect(ISSUES, DICTIONARY)}
+    assert found["Котодзакура"].also == ""
+    hoshoryu = Name(kanji="豊昇龍", ru="Хошорю", verified=True)
+    issues = [issue("2026-11-23", "Хошорю вышел"), issue("2026-11-19", "Хошорю снялся")]
+    assert collect(issues, (hoshoryu,))[0].also == "Хосёрю"

@@ -52,6 +52,30 @@ def slug(ru: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", latin).strip("-")
 
 
+# Поливанов — то, как японские имена пишут русская Википедия, спортивные сайты
+# и фанаты: «Хосёрю», «Аонисики», «Кирисима». Сайт пишет по своей системе
+# (спецификация, §3), и в текст выпусков поливановское написание не идёт. Но
+# ищут борца именно так, поэтому страница борца называет и этот вариант:
+# в заголовке, в описании и в разметке. Правила — механическая перекодировка
+# слогов, а не словарь: порядок важен, длинные сочетания раньше коротких.
+POLIVANOV = (
+    ("джо", "дзё"), ("джу", "дзю"), ("джа", "дзя"), ("дж", "дз"),
+    ("шо", "сё"), ("шу", "сю"), ("ша", "ся"), ("ше", "сэ"), ("ши", "си"),
+    ("чо", "тё"), ("чу", "тю"), ("ча", "тя"), ("че", "тэ"), ("чи", "ти"),
+)
+CONSONANTS = "бвгдзклмнпрстфхц"
+
+
+def polivanov(ru: str) -> str:
+    """«Хошорю» → «Хосёрю», «Вакатакакаге» → «Вакатакакагэ», «Фуджи» → «Фудзи»."""
+    text = ru.casefold()
+    for wrong, right in POLIVANOV:
+        text = text.replace(wrong, right)
+    # «е» после согласной у Поливанова — «э»: Набатамэ, Тэрунофудзи, Дайэйсё.
+    text = re.sub(rf"(?<=[{CONSONANTS}аоуэиыйе])е", "э", text)
+    return "-".join(part[:1].upper() + part[1:] for part in text.split("-"))
+
+
 def pattern(name: Name) -> re.Pattern:
     """Русское написание с границами слова; для имён на -а/-я — с падежами."""
     ru = name.ru
@@ -66,6 +90,7 @@ def pattern(name: Name) -> re.Pattern:
 class Rikishi:
     name: Name
     slug: str
+    also: str = ""  # поливановское написание, если оно отличается
     mentions: list[dict] = field(default_factory=list)
 
 
@@ -91,7 +116,9 @@ def collect(issues: list[dict], dictionary: tuple[Name, ...] | None = None) -> l
     found: list[Rikishi] = []
     for name in eligible(all_names):
         match = pattern(name)
-        rikishi = Rikishi(name=name, slug=slug(name.ru))
+        alternative = polivanov(name.ru)
+        rikishi = Rikishi(name=name, slug=slug(name.ru),
+                          also=alternative if alternative != name.ru else "")
         for issue in issues:
             for position, block in enumerate(issue.get("blocks", []), start=1):
                 text = f"{block.get('subtitle', '')}\n{block.get('body', '')}"

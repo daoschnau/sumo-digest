@@ -562,7 +562,8 @@ def test_wrestler_pages_are_built_linked_and_in_the_sitemap(tmp_path, monkeypatc
                 tmp_path, base_url="https://example.test/")
 
     page = (tmp_path / "borcy" / "hoshoryu" / "index.html").read_text(encoding="utf-8")
-    assert "<title>Хошорю (豊昇龍) — новости сумоиста | Сумо-дайджест</title>" in page
+    assert "<title>Хошорю (Хосёрю, 豊昇龍) — новости сумоиста | Сумо-дайджест</title>" in page
+    assert "также пишут: Хосёрю" in page
     assert "2 упоминания" in page
     assert 'href="../../2026-09-10/#b1"' in page
     issue_page = (tmp_path / "2026-09-10" / "index.html").read_text(encoding="utf-8")

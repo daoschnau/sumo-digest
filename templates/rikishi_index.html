@@ -22,7 +22,7 @@
     {% for rikishi in wrestlers %}
     <li>
       <a href="{{ rikishi.slug }}/">{{ rikishi.name.ru }}</a>
-      <span class="aside">({{ rikishi.name.kanji }})</span>
+      <span class="aside">({% if rikishi.also %}{{ rikishi.also }}, {% endif %}{{ rikishi.name.kanji }})</span>
       <span class="when">{{ rikishi.mentions | length | mentions }}, последнее — {{ rikishi.mentions[0].issue_date | day }}</span>
     </li>
     {% endfor %}
