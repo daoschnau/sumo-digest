@@ -372,6 +372,16 @@ def render_site(issues: list[dict], out_dir: Path = SITE,
     shutil.copyfile(TEMPLATES / "style.css", style)
     written.append(style)
 
+    # Файлы, которые должны лежать в корне сайта как есть: подтверждение прав
+    # в Google Search Console и подобное. site/ пересобирается каждый прогон,
+    # поэтому положить такой файл туда руками — значит потерять его.
+    static = TEMPLATES / "static"
+    if static.is_dir():
+        for source in sorted(static.iterdir()):
+            if source.is_file():
+                shutil.copyfile(source, out_dir / source.name)
+                written.append(out_dir / source.name)
+
     # Иначе GitHub Pages прогонит сайт через Jekyll и выбросит всё,
     # что начинается с подчёркивания.
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")

@@ -544,3 +544,9 @@ def test_sitemap_lists_every_issue_and_robots_points_at_it(site):
 def test_index_links_carry_the_main_story(site):
     index = (site / "index.html").read_text(encoding="utf-8")
     assert '<a href="2026-09-10/">10 сентября 2026: Хошорю пропустит Аки Басё</a>' in index
+
+
+def test_static_files_land_in_the_site_root(site):
+    """Файл подтверждения Search Console переживает пересборку сайта."""
+    proof = site / "google362fa8c60634ccff.html"
+    assert proof.read_text(encoding="utf-8").startswith("google-site-verification:")
