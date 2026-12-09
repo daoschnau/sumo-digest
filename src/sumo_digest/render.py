@@ -26,7 +26,9 @@ from .glossary import glossary
 from .money import rate_on, with_dollars
 from .names import by_romaji
 from .rikishi import collect as collect_rikishi
-from .rikishi import in_issue
+from .rikishi import in_issue, polivanov
+from .tournaments import collect as collect_tournaments
+from .tournaments import for_issue as tournament_of
 from .translit import lint_digest
 from .validate import sort_blocks
 
@@ -52,6 +54,20 @@ def tournament_day(when: str | None, calendar_path: Path | None = None) -> str |
     if not when or not calendar_path.exists():
         return None
     return day_label(load_calendar(calendar_path), when)
+
+
+def span(start: str, end: str) -> str:
+    """2026-11-08, 2026-11-22 → «8–22 ноября 2026»; через месяц — оба месяца."""
+    first, last = date.fromisoformat(start), date.fromisoformat(end)
+    if (first.year, first.month) == (last.year, last.month):
+        return f"{first.day}–{last.day} {MONTHS[last.month - 1]} {last.year}"
+    return f"{first.day} {MONTHS[first.month - 1]} – {day(end)}"
+
+
+def also_written(name: str) -> str:
+    """Поливановское написание названия, если оно отличается: «Кюшу Басё» → «Кюсю басё»."""
+    variant = polivanov(name)
+    return variant if variant.casefold() != name.casefold() else ""
 
 
 def mentions(count: int) -> str:
@@ -306,6 +322,8 @@ def environment() -> Environment:
     env.filters["content"] = content
     env.filters["plain"] = plain
     env.filters["mentions"] = mentions
+    env.globals["span"] = span
+    env.filters["also_written"] = also_written
     return env
 
 
@@ -326,6 +344,8 @@ def render_site(issues: list[dict], out_dir: Path = SITE,
     written: list[Path] = []
 
     wrestlers = collect_rikishi(issues)
+    calendar = load_calendar(BASHO_CALENDAR) if BASHO_CALENDAR.exists() else []
+    tournaments = collect_tournaments(issues, calendar)
 
     # issues отсортированы от новых к старым: соседи по списку — это
     # следующий (более новый) и предыдущий выпуски.
@@ -342,6 +362,7 @@ def render_site(issues: list[dict], out_dir: Path = SITE,
             issue=view, unavailable=unavailable, unverified=has_unverified(view),
             seo=seo_view(issue, base_url), newer=newer, older=older,
             wrestlers=in_issue(issue, wrestlers),
+            tournament=tournament_of(issue, tournaments),
             base_url=base_url, site_name=SITE_NAME),
             encoding="utf-8")
         written.append(page)
@@ -351,7 +372,7 @@ def render_site(issues: list[dict], out_dir: Path = SITE,
     index = out_dir / "index.html"
     index.write_text(env.get_template("index.html").render(
         issues=issues, updated=updated, base_url=base_url, site_name=SITE_NAME,
-        has_wrestlers=bool(wrestlers),
+        has_wrestlers=bool(wrestlers), tournaments=tournaments,
         headlines={issue["issue_date"]: headline(issue) for issue in issues}),
         encoding="utf-8")
     written.append(index)
@@ -392,12 +413,31 @@ def render_site(issues: list[dict], out_dir: Path = SITE,
                 url=f"{base_url}borcy/{rikishi.slug}/"), encoding="utf-8")
             written.append(page)
 
+    # Страницы турниров и их список: см. tournaments.py.
+    if tournaments:
+        basho_dir = out_dir / "basho"
+        basho_dir.mkdir(parents=True, exist_ok=True)
+        page = basho_dir / "index.html"
+        page.write_text(env.get_template("basho_index.html").render(
+            tournaments=tournaments, base_url=base_url, site_name=SITE_NAME),
+            encoding="utf-8")
+        written.append(page)
+        for tournament in tournaments:
+            page_dir = basho_dir / tournament.slug
+            page_dir.mkdir(parents=True, exist_ok=True)
+            page = page_dir / "index.html"
+            page.write_text(env.get_template("basho.html").render(
+                t=tournament, base_url=base_url, site_name=SITE_NAME,
+                url=f"{base_url}basho/{tournament.slug}/"), encoding="utf-8")
+            written.append(page)
+
     # Карта сайта и robots.txt: без них поисковик находит выпуски только
     # переходами с главной, а о новых узнаёт, когда сам решит зайти.
     sitemap = out_dir / "sitemap.xml"
     sitemap.write_text(env.get_template("sitemap.xml").render(
         issues=issues, updated=updated, base_url=base_url,
-        glossary=bool(terms), wrestlers=wrestlers), encoding="utf-8")
+        glossary=bool(terms), wrestlers=wrestlers, tournaments=tournaments),
+        encoding="utf-8")
     written.append(sitemap)
 
     robots = out_dir / "robots.txt"

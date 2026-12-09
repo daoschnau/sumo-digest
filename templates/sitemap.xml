@@ -10,6 +10,12 @@
 {% for rikishi in wrestlers %}
   <url><loc>{{ base_url }}borcy/{{ rikishi.slug }}/</loc><lastmod>{{ rikishi.mentions[0].issue_date }}</lastmod></url>
 {% endfor %}
+{% if tournaments %}
+  <url><loc>{{ base_url }}basho/</loc><lastmod>{{ updated }}</lastmod></url>
+{% endif %}
+{% for t in tournaments %}
+  <url><loc>{{ base_url }}basho/{{ t.slug }}/</loc><lastmod>{{ t.latest }}</lastmod></url>
+{% endfor %}
 {% for issue in issues %}
   <url><loc>{{ base_url }}{{ issue.issue_date }}/</loc><lastmod>{{ issue.issue_date }}</lastmod></url>
 {% endfor %}

@@ -118,3 +118,7 @@ footer {
   color: var(--muted);
   font-size: .88rem;
 }
+
+h3 { font-size: 1rem; line-height: 1.4; margin: 1.25rem 0 .2rem; }
+h3 a { text-decoration-color: var(--line); }
+.wrestlers + .wrestlers { margin-top: .5rem; padding-top: 0; border-top: none; }

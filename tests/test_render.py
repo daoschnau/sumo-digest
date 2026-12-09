@@ -579,3 +579,34 @@ def test_mentions_plural():
     assert [mentions(n) for n in (1, 3, 5, 11, 21, 22, 112)] == [
         "1 упоминание", "3 упоминания", "5 упоминаний", "11 упоминаний",
         "21 упоминание", "22 упоминания", "112 упоминаний"]
+
+
+def test_tournament_page_is_built_linked_and_in_the_sitemap(tmp_path, monkeypatch):
+    calendar = tmp_path / "basho.yml"
+    calendar.write_text(
+        "calendar:\n  - {id: 2026-aki, name: Аки Басё, place: Токио, "
+        "start: 2026-09-01, end: 2026-09-15}\n", encoding="utf-8")
+    monkeypatch.setattr("sumo_digest.render.BASHO_CALENDAR", calendar)
+    render_site([issue("2026-09-10", "Главное."), issue("2026-09-07", "Ещё."),
+                 issue("2026-09-03", "И ещё.")], tmp_path / "site",
+                base_url="https://example.test/")
+
+    site = tmp_path / "site"
+    page = (site / "basho" / "2026-aki" / "index.html").read_text(encoding="utf-8")
+    assert "<title>Аки Басё 2026: хроника по дням — Сумо-дайджест</title>" in page
+    assert '<h2 id="day-10">10-й день · 10 сентября 2026</h2>' in page
+    assert 'href="../../2026-09-10/#b1"' in page
+    assert "(豊昇龍)" not in page, "на странице турнира — голый текст без аппарата"
+    issue_page = (site / "2026-09-10" / "index.html").read_text(encoding="utf-8")
+    assert '<a href="../basho/2026-aki/">Аки Басё 2026</a>' in issue_page
+    sitemap = (site / "sitemap.xml").read_text(encoding="utf-8")
+    assert "https://example.test/basho/2026-aki/" in sitemap
+
+
+def test_date_span_and_polivanov_tournament_name():
+    from sumo_digest.render import also_written, span
+
+    assert span("2026-11-08", "2026-11-22") == "8–22 ноября 2026"
+    assert span("2026-08-30", "2026-09-13") == "30 августа – 13 сентября 2026"
+    assert also_written("Кюшу Басё") == "Кюсю басё"
+    assert also_written("Аки Басё") == ""

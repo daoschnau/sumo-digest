@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% set name = t.basho.name ~ " " ~ t.year %}
+{% set variant = t.basho.name | also_written %}
+{% set dates = span(t.basho.start, t.basho.end) %}
+{% set description = name ~ (" (" ~ variant ~ " " ~ t.year ~ ")" if variant else "") ~ ", " ~ dates ~ ", " ~ t.basho.place ~ ": хроника турнира по сумо по дням — результаты, лидеры, травмы и снятия, подготовка и итоги. На русском, со ссылками на японскую прессу." %}
+<title>{{ name }}{% if variant %} ({{ variant }}){% endif %}: хроника по дням — {{ site_name }}</title>
+<meta name="description" content="{{ description }}">
+<link rel="canonical" href="{{ url }}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="{{ site_name }}">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="{{ name }}: хроника по дням">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ url }}">
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "SportsEvent", "name": name, "alternateName": ([variant ~ " " ~ t.year] if variant else []), "sport": "Сумо", "startDate": t.basho.start, "endDate": t.basho.end, "eventStatus": "https://schema.org/EventScheduled", "location": {"@type": "Place", "name": t.basho.place, "address": t.basho.place}, "url": url, "description": description, "inLanguage": "ru"} | tojson }}</script>
+<link rel="stylesheet" href="../../style.css">
+<link rel="alternate" type="application/atom+xml" title="Сумо-дайджест" href="../../feed.xml">
+<main>
+  <h1>{{ name }}</h1>
+  <p class="period">
+    {{ dates }} · {{ t.basho.place }}{% if variant %}<br>
+    В русскоязычных источниках также пишут: {{ variant }}{% endif %}.<br>
+    Хроника собрана из выпусков Сумо-дайджеста: каждая заметка ведёт в свой выпуск.
+  </p>
+
+  {% macro entries(items, show_date) %}
+  {% for entry in items %}
+  <section class="block">
+    <h3><a href="../../{{ entry.issue_date }}/#{{ entry.anchor }}">{{ entry.subtitle | plain }}</a></h3>
+    {% if show_date %}<p class="block-date">{{ entry.date | day }}</p>{% endif %}
+    <p>{{ entry.body | plain(320) }}</p>
+  </section>
+  {% endfor %}
+  {% endmacro %}
+
+  {% if t.before %}
+  <h2>Перед турниром</h2>
+  {{ entries(t.before, true) }}
+  {% endif %}
+
+  {% for number, items in t.days %}
+  <h2 id="day-{{ number }}">{{ number }}-й день · {{ t.basho.day_date(number) | day }}</h2>
+  {{ entries(items, false) }}
+  {% endfor %}
+
+  {% if t.after %}
+  <h2>После турнира</h2>
+  {{ entries(t.after, true) }}
+  {% endif %}
+</main>
+<footer>
+  <a href="../">Все турниры</a> · <a href="../../">Все выпуски</a> ·
+  <a href="../../borcy/">Борцы</a> · <a href="../../slovar/">Словарь</a> ·
+  <a href="../../feed.xml">Atom</a><br>
+  Выпуски готовит ИИ без ручной редактуры — важные факты сверяйте с первоисточником.
+</footer>

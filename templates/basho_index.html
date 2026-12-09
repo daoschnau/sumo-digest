@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Турниры сумо: хроника басё по дням — {{ site_name }}</title>
+<meta name="description" content="Хроники турниров профессионального сумо на русском языке: {{ tournaments[:3] | map(attribute='basho.name') | join(', ') }} — подготовка, все дни турнира и итоги.">
+<link rel="canonical" href="{{ base_url }}basho/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ site_name }}">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Турниры сумо: хроника басё по дням">
+<meta property="og:url" content="{{ base_url }}basho/">
+<link rel="stylesheet" href="../style.css">
+<link rel="alternate" type="application/atom+xml" title="Сумо-дайджест" href="../feed.xml">
+<main>
+  <h1>Турниры</h1>
+  <p class="period">
+    Хроника каждого басё: подготовка, все дни турнира по порядку и то, что
+    было после, — из выпусков Сумо-дайджеста.
+  </p>
+  <ul class="issues">
+    {% for t in tournaments %}
+    <li>
+      <a href="{{ t.slug }}/">{{ t.basho.name }} {{ t.year }}</a>
+      <span class="when">{{ span(t.basho.start, t.basho.end) }} · {{ t.basho.place }} · дней в хронике: {{ t.days | length }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</main>
+<footer>
+  <a href="../">Все выпуски</a> · <a href="../borcy/">Борцы</a> ·
+  <a href="../slovar/">Словарь</a> · <a href="../feed.xml">Atom</a><br>
+  Выпуски готовит ИИ без ручной редактуры — важные факты сверяйте с первоисточником.
+</footer>

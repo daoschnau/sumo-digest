@@ -39,6 +39,11 @@
     <p><a href="slovar/">Словарь</a> — приёмы, ранги и дивизионы, которые
     встречаются в выпусках, с одним определением на все выпуски.</p>
 
+    {% if tournaments %}
+    <p><a href="basho/">Турниры</a> — хроника каждого басё по дням:
+    {% for t in tournaments[:2] %}<a href="basho/{{ t.slug }}/">{{ t.basho.name }} {{ t.year }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+    {% endif %}
+
     {% if has_wrestlers %}
     <p><a href="borcy/">Борцы</a> — все новости о каждом борце из архива
     на одной странице: Оносато, Хошорю, Аонишики и другие.</p>

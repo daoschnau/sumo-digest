@@ -76,6 +76,10 @@
 
   {# Ссылки на страницы борцов: по ним поисковик и читатель уходят из выпуска,
      который устареет через неделю, на страницу, которая будет расти. #}
+  {% if tournament %}
+  <p class="wrestlers">Хроника турнира целиком:
+    <a href="../basho/{{ tournament.slug }}/">{{ tournament.basho.name }} {{ tournament.year }}</a></p>
+  {% endif %}
   {% if wrestlers %}
   <p class="wrestlers">Борцы в выпуске:
     {% for rikishi in wrestlers -%}
@@ -96,7 +100,7 @@
   </nav>
   {% endif %}
   <a href="../">Все выпуски</a> · <a href="../slovar/">Словарь</a> ·
-  <a href="../borcy/">Борцы</a> ·
+  <a href="../borcy/">Борцы</a> · <a href="../basho/">Турниры</a> ·
   <a href="../feed.xml">Atom</a><br>
   {% if unverified %}
   Знак <sup class="unverified">?</sup> после имени — транслитерация не сверена
