@@ -89,8 +89,11 @@ schema/digest.schema.json  контракт выходного JSON
 prompts/write.md           системный промпт писателя
 prompts/select.md          НЕ используется: задачи шага select решены в collect.py
 prompts/translit_guide.md  руководство по транслитерации (§3 спецификации)
-src/sumo_digest/           collect, extract, basho, llm, validate, render, state, run
-templates/                 issue.html, index.html, glossary.html, atom.xml
+src/sumo_digest/           collect, extract, basho, llm, validate, render, state, run;
+                           rikishi и tournaments — страницы борцов и турниров
+templates/                 issue.html, index.html, glossary.html, atom.xml, sitemap.xml,
+                           rikishi*.html, basho*.html, 404.html
+templates/static/          копируется в корень сайта как есть: og.png, файл Search Console
 data/names.json            словарь имён: кандзи → написание, флаг «сверено»
 data/glossary.json         словарь терминов: одно определение на все выпуски
 data/state.json            дата прошлого выпуска, seen_urls, covered_dates

@@ -8,11 +8,14 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="{{ site_name }}">
 <meta property="og:locale" content="ru_RU">
+<meta property="og:image" content="{{ base_url }}og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="{{ seo.title }}">
 <meta property="og:description" content="{{ seo.description }}">
 <meta property="og:url" content="{{ seo.url }}">
 <meta property="article:published_time" content="{{ seo.published }}">
-<meta name="twitter:card" content="summary">
 {% if newer %}<link rel="next" href="../{{ newer }}/">{% endif %}
 {% if older %}<link rel="prev" href="../{{ older }}/">{% endif %}
 <script type="application/ld+json">{{ seo.jsonld | tojson }}</script>

@@ -25,8 +25,9 @@ from .basho import day_label, load_calendar
 from .glossary import glossary
 from .money import rate_on, with_dollars
 from .names import by_romaji
+from .rikishi import Rikishi, in_issue, polivanov
 from .rikishi import collect as collect_rikishi
-from .rikishi import in_issue, polivanov
+from .rikishi import pattern as name_pattern
 from .tournaments import collect as collect_tournaments
 from .tournaments import for_issue as tournament_of
 from .translit import lint_digest
@@ -260,8 +261,55 @@ def seo_view(issue: dict, base_url: str) -> dict:
     }
 
 
-def page_view(issue: dict) -> dict:
-    """Копия выпуска с подготовленным текстом. Оригинал нужен индексу и фиду."""
+TAG = re.compile(r"(<[^>]+>)")
+
+
+def link_names(html: Markup, wrestlers: list[Rikishi], linked: set[str],
+               prefix: str = "../") -> Markup:
+    """Первое упоминание борца на странице → ссылка на его страницу.
+
+    Только в тексте между тегами и только вне уже открытой ссылки: атрибуты
+    и иероглифы в «аппарате» не трогаем. Одна ссылка на борца на страницу —
+    десять ссылок на Оносато в одном выпуске читатель воспринимает как шум,
+    а поисковик — как спам.
+    """
+    parts = TAG.split(str(html))
+    inside_link = False
+    for index, part in enumerate(parts):
+        if index % 2:  # тег
+            if part.startswith("<a "):
+                inside_link = True
+            elif part == "</a>":
+                inside_link = False
+            continue
+        if inside_link:
+            continue
+        for rikishi in wrestlers:
+            if rikishi.slug in linked:
+                continue
+            match = name_pattern(rikishi.name).search(part)
+            if match:
+                linked.add(rikishi.slug)
+                anchor = (f'<a class="name" href="{prefix}borcy/{rikishi.slug}/">'
+                          f"{match.group(0)}</a>")
+                part = part[:match.start()] + anchor + part[match.end():]
+                # Остаток куска мог содержать других борцов — ищем дальше по нему,
+                # но уже за вставленной ссылкой.
+                head, tail = part[:match.start() + len(anchor)], part[match.start() + len(anchor):]
+                rest = link_names(Markup(tail), wrestlers, linked, prefix)
+                part = head + str(rest)
+                break
+        parts[index] = part
+    return Markup("".join(parts))
+
+
+def page_view(issue: dict, wrestlers: list[Rikishi] | None = None) -> dict:
+    """Копия выпуска с подготовленным текстом. Оригинал нужен индексу и фиду.
+
+    `wrestlers` — борцы со своими страницами: первое упоминание каждого в лиде
+    и в текстах блоков становится ссылкой. В подзаголовках ссылок нет —
+    заголовок блока не место для навигации.
+    """
     glossary: dict[str, tuple[str, str]] = {}
     # Иероглифы — один раз на страницу, в порядке чтения: лид, блоки, «мимо кассы».
     shown: set[str] = set()
@@ -278,6 +326,11 @@ def page_view(issue: dict) -> dict:
     if issue.get("missed"):
         view["missed"] = prose(issue["missed"], glossary, shown, rate)
     view["glossary"] = list(glossary.values())
+    if wrestlers:
+        linked: set[str] = set()
+        view["lead"] = link_names(view["lead"], wrestlers, linked)
+        for prepared in view["blocks"]:
+            prepared["body"] = link_names(prepared["body"], wrestlers, linked)
     return view
 
 
@@ -356,7 +409,7 @@ def render_site(issues: list[dict], out_dir: Path = SITE,
         page_dir.mkdir(parents=True, exist_ok=True)
         unavailable = [source["name"] for source in issue.get("sources_reviewed", [])
                        if source.get("status") == "failed"]
-        view = page_view(issue)
+        view = page_view(issue, wrestlers)
         page = page_dir / "index.html"
         page.write_text(env.get_template("issue.html").render(
             issue=view, unavailable=unavailable, unverified=has_unverified(view),
@@ -412,6 +465,16 @@ def render_site(issues: list[dict], out_dir: Path = SITE,
                 rikishi=rikishi, base_url=base_url, site_name=SITE_NAME,
                 url=f"{base_url}borcy/{rikishi.slug}/"), encoding="utf-8")
             written.append(page)
+
+    # GitHub Pages отдаёт 404.html на любой несуществующий адрес. Без неё
+    # битая ссылка уводит читателя на страницу GitHub — и он не возвращается.
+    # Пути в ней абсолютные: она открывается по любому адресу, вложенному тоже.
+    missing = out_dir / "404.html"
+    missing.write_text(env.get_template("404.html").render(
+        issues=issues, site_name=SITE_NAME,
+        headlines={issue["issue_date"]: headline(issue) for issue in issues}),
+        encoding="utf-8")
+    written.append(missing)
 
     # Страницы турниров и их список: см. tournaments.py.
     if tournaments:

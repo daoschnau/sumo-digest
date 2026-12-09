@@ -610,3 +610,31 @@ def test_date_span_and_polivanov_tournament_name():
     assert span("2026-08-30", "2026-09-13") == "30 августа – 13 сентября 2026"
     assert also_written("Кюшу Басё") == "Кюсю басё"
     assert also_written("Аки Басё") == ""
+
+
+def test_first_mention_of_a_wrestler_links_to_his_page(tmp_path, monkeypatch):
+    """Одна ссылка на борца на страницу; в подзаголовке и в «аппарате» — ни одной."""
+    from sumo_digest import names as names_module
+
+    hoshoryu = Name(kanji="豊昇龍", ru="Хошорю", verified=True)
+    monkeypatch.setattr(names_module, "names", lambda: (hoshoryu,))
+    monkeypatch.setattr("sumo_digest.rikishi.names", lambda: (hoshoryu,))
+    first = issue("2026-09-10", "Хошорю снова в центре внимания.")
+    render_site([first, issue("2026-09-07", "Ещё.")], tmp_path,
+                base_url="https://example.test/")
+
+    page = (tmp_path / "2026-09-10" / "index.html").read_text(encoding="utf-8")
+    link = '<a class="name" href="../borcy/hoshoryu/">Хошорю</a>'
+    assert page.count(link) == 1
+    assert f"<p class=\"lead\">{link} снова" in page
+    assert "<h2>Хошорю пропустит Аки Басё</h2>" in page
+
+
+def test_every_page_has_a_social_preview_and_404_exists(site):
+    for page in ("index.html", "2026-09-10/index.html", "slovar/index.html"):
+        html = (site / page).read_text(encoding="utf-8")
+        assert '<meta property="og:image" content="https://example.test/og.png">' in html
+    assert (site / "og.png").exists()
+    missing = (site / "404.html").read_text(encoding="utf-8")
+    assert '<meta name="robots" content="noindex">' in missing
+    assert 'href="/2026-09-10/"' in missing

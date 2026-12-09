@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Страница не найдена — {{ site_name }}</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/style.css">
+<main>
+  <h1>Такой страницы нет</h1>
+  <p class="period">Возможно, адрес набран с ошибкой или страница переехала.</p>
+  <ul class="issues">
+    {% for issue in issues[:5] %}
+    <li><a href="/{{ issue.issue_date }}/">{{ issue.issue_date | day }}: {{ headlines[issue.issue_date] }}</a></li>
+    {% endfor %}
+  </ul>
+</main>
+<footer>
+  <a href="/">Все выпуски</a> · <a href="/borcy/">Борцы</a> ·
+  <a href="/basho/">Турниры</a> · <a href="/slovar/">Словарь</a>
+</footer>
