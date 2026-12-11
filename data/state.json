@@ -1,6 +1,6 @@
 {
-  "last_issue_date": "2026-12-10",
-  "last_issue_slug": "2026-12-10",
+  "last_issue_date": "2026-12-11",
+  "last_issue_slug": "2026-12-11",
   "seen_urls": {
     "sha1:d1385ab0667ade0d762a2723c296eb60e0ac9030": "2026-11-13",
     "sha1:e0caff70b9b78d1bf797c50bdfd491568a54f140": "2026-11-13",
@@ -165,7 +165,8 @@
     "sha1:93b8f4655a43228337e09a1cb0bbfab25ca29a78": "2026-12-10",
     "sha1:294be1edbde2b530b2339d893048378fdc557645": "2026-12-10",
     "sha1:7ac7ac0ddc3ce1fde6ea7ef13026fe1ac708949b": "2026-12-10",
-    "sha1:bdeaf0bc5df34d0b74df12aad4a3f2ff6d854153": "2026-12-10"
+    "sha1:bdeaf0bc5df34d0b74df12aad4a3f2ff6d854153": "2026-12-10",
+    "sha1:6e6ba1851cd155591063d3120d68829c9bdb591b": "2026-12-11"
   },
   "covered_dates": {
     "2026-11-08": "2026-11-13",
