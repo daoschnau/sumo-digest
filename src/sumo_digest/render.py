@@ -31,7 +31,7 @@ from .rikishi import pattern as name_pattern
 from .tournaments import collect as collect_tournaments
 from .tournaments import for_issue as tournament_of
 from .translit import lint_digest
-from .validate import sort_blocks
+from .validate import CATEGORY_RANK, sort_blocks
 
 TEMPLATES = Path("templates")
 ISSUES = Path("data/issues")
@@ -219,16 +219,46 @@ def plain(text: str, limit: int | None = None) -> str:
     return text
 
 
-def headline(issue: dict) -> str:
-    """Главный заголовок выпуска — подзаголовок первого блока.
+# Модель помечает главную схватку рубрикой прямо в подзаголовке. На странице
+# это уместно, в выдаче — нет: «Главная схватка периода:» съедает начало
+# заголовка и никем не ищется.
+RUBRIC_PREFIX = re.compile(r"^(?:главная\s+)?схватка\s+периода\s*:\s*", re.IGNORECASE)
 
-    Блоки к этому моменту уже упорядочены кодом (validate.sort_blocks), так что
-    первый — самый значимый. «Сумо-дайджест — 8 декабря 2026» в выдаче не
-    говорит ни о чём и никем не ищется; «Хошорю пропустит Аки Басё» — ищется.
+
+def news_order(block: dict) -> tuple[int, int, int]:
+    """Какой блок главный в выпуске: значимость, рубрика, затем свежесть.
+
+    То же, что validate.block_order, но свежесть первее для всех рубрик, включая
+    хронику дней: порядок чтения и главная новость — разные вопросы.
+    Блоки без даты (или с кривой датой) — вниз своей группы.
     """
-    blocks = issue.get("blocks") or []
-    if blocks and blocks[0].get("subtitle"):
-        return plain(blocks[0]["subtitle"])
+    try:
+        ordinal = date.fromisoformat(block.get("date") or "").toordinal()
+    except (TypeError, ValueError):
+        ordinal = 0
+    return (-int(block.get("importance", 1)),
+            CATEGORY_RANK.get(block.get("category", "other"), 9),
+            -ordinal)
+
+
+def headline(issue: dict) -> str:
+    """Главный заголовок выпуска — подзаголовок самого значимого блока.
+
+    «Сумо-дайджест — 8 декабря 2026» в выдаче не говорит ни о чём и никем
+    не ищется; «Хошорю пропустит Аки Басё» — ищется.
+
+    Брать первый блок нельзя: во время басё блоки стоят по дням турнира
+    (validate.reading_order), и первым оказывается первый день периода.
+    Выпуск 17.09.2026 назывался «День 1: …», хотя главным был кинбоши Такаясу
+    на четвёртый день, а описание под заголовком говорило уже о пятом.
+    Поэтому главный блок выбирается отдельно: значимость, рубрика, свежесть.
+    Вне басё порядок блоков тот же, и заголовок не меняется.
+    """
+    blocks = [block for block in issue.get("blocks") or [] if block.get("subtitle")]
+    if blocks:
+        top = plain(min(blocks, key=news_order)["subtitle"])
+        bare = RUBRIC_PREFIX.sub("", top)
+        return bare[:1].upper() + bare[1:] if bare else top
     return f"{SITE_NAME} — {day(issue['issue_date'])}"
 
 

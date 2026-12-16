@@ -638,3 +638,42 @@ def test_every_page_has_a_social_preview_and_404_exists(site):
     missing = (site / "404.html").read_text(encoding="utf-8")
     assert '<meta name="robots" content="noindex">' in missing
     assert 'href="/2026-09-10/"' in missing
+
+
+def test_basho_issue_title_is_the_main_story_not_the_first_day():
+    """Выпуск 17.09.2026 назывался «День 1: …»: во время басё блоки стоят
+    по дням турнира, и первым шёл первый день, а главным был кинбоши на четвёртый."""
+    from sumo_digest.render import headline
+
+    issue = {"issue_date": "2026-09-17", "blocks": [
+        {"subtitle": "День 1: все озеки выиграли", "category": "basho_day",
+         "importance": 3, "date": "2026-09-13"},
+        {"subtitle": "День 4: первое поражение лидера", "category": "basho_day",
+         "importance": 4, "date": "2026-09-16"},
+        {"subtitle": "Такаясу снял Оносато и взял кинбоши", "category": "basho_bout",
+         "importance": 5, "date": "2026-09-16"},
+    ]}
+    assert headline(issue) == "Такаясу снял Оносато и взял кинбоши"
+
+
+def test_title_prefers_the_latest_day_among_equally_important():
+    from sumo_digest.render import headline
+
+    issue = {"issue_date": "2026-11-23", "blocks": [
+        {"subtitle": "День 11: трое лидеров", "category": "basho_day",
+         "importance": 4, "date": "2026-11-19"},
+        {"subtitle": "День 13: лидеры сравнялись", "category": "basho_day",
+         "importance": 4, "date": "2026-11-21"},
+        {"subtitle": "Без даты", "category": "basho_day", "importance": 4},
+    ]}
+    assert headline(issue) == "День 13: лидеры сравнялись"
+
+
+def test_title_drops_the_bout_of_the_period_rubric():
+    from sumo_digest.render import headline
+
+    issue = {"issue_date": "2026-09-24", "blocks": [
+        {"subtitle": "Главная схватка периода: Оносато — Фуджинокава",
+         "category": "basho_bout", "importance": 5, "date": "2026-09-22"},
+    ]}
+    assert headline(issue) == "Оносато — Фуджинокава"
